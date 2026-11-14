@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/png" href="favicon.png?v=20260826_V600">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bhavya's AI Vision Lab — Neural Computer Vision & Mesh Tracking</title>
+  <meta name="description" content="100% In-browser real-time neural computer vision lab. Object detection, face mesh tracking, pose estimation, and depth segmentation in WebGL.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20260826_V600">
+  <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+  <!-- 3D Background Matrix -->
+  <div id="webgl-container"></div>
+
+  <!-- Header -->
+  <header class="vision-header">
+    <div class="header-left">
+      <a href="https://bhavyas-ai-hub.vercel.app" class="hub-back-pill" title="Return to Master Hub">
+        <span class="pulse-dot"></span>
+        <span class="pill-title">BHAVYA'S AI MASTER HUB</span>
+        <span class="pill-arrow">↗</span>
+      </a>
+      <div class="app-brand">
+        <div class="brand-icon"><img src="logo-3d.png?v=20260826_V600" class="brand-3d-logo-img" alt="Logo"></div>
+        <div class="brand-info">
+          <h1>AI VISION LAB</h1>
+          <div class="brand-sub">NEURAL COMPUTER VISION & MESH RUNNER • v3.0.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="mode-selector">
+        <label for="vision-mode-select">VISION PIPELINE:</label>
+        <select id="vision-mode-select">
+          <option value="objects">📦 Object Detection & Bounding Boxes (80 Classes)</option>
+          <option value="face">👤 3D Face Landmark Mesh & Emotion Tracking</option>
+          <option value="pose">🏃 Body Pose Estimation (17 Keypoints)</option>
+          <option value="depth">🔮 Neural Depth Map & Segment Shader</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="toggle-camera-btn" class="btn btn-primary glow-btn">
+        <span class="btn-icon">📷</span>
+        <span>START WEBCAM</span>
+      </button>
+      <label class="btn btn-secondary file-upload-label">
+        <span>UPLOAD IMAGE</span>
+        <input type="file" id="image-upload-input" accept="image/*" style="display: none;">
+      </label>
+      <button id="capture-snapshot-btn" class="btn btn-secondary">
+        <span>CAPTURE</span>
+      </button>
+      <button id="btn-ai-analyze" class="btn btn-primary" onclick="analyzeActiveVisionWithAI()" style="background: linear-gradient(135deg, #a855f7, #00f2fe);">
+        <span>🧠 AI REASONING & OCR</span>
+      </button>
+      <button id="btn-scene-describe" class="btn btn-secondary" onclick="describeScene()" style="background:linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.2));border-color:rgba(16,185,129,0.5);">
+        <span>🗣️ DESCRIBE SCENE</span>
+      </button>
+      <button id="btn-object-counter" class="btn btn-secondary" onclick="toggleObjectCounter()" style="background:rgba(251,191,36,0.15);border-color:rgba(251,191,36,0.4);">
+        <span>📊 OBJECT COUNTER</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Vision Main Workspace -->
+  <main class="vision-workspace">
+    <!-- Left Detection Telemetry -->
+    <aside class="vision-sidebar">
+      <div class="sidebar-header">
+        <h3>INFERENCE TELEMETRY</h3>
+        <span class="sidebar-badge">CLIENT SILICON</span>
+      </div>
+
+      <div class="telemetry-box">
+        <div class="telem-row">
+          <span>FPS:</span>
+          <strong id="fps-stat">60.0 FPS</strong>
+        </div>
+        <div class="telem-row">
+          <span>INFERENCE LATENCY:</span>
+          <strong id="latency-stat">~14.2 ms</strong>
+        </div>
+        <div class="telem-row">
+          <span>BACKEND ENGINE:</span>
+          <strong>WebGL / WebGPU</strong>
+        </div>
+        <div class="telem-row">
+          <span>OBJECTS DETECTED:</span>
+          <strong id="count-stat">0 items</strong>
+        </div>
+      </div>
+
+      <div class="detected-list-section">
+        <h4>DETECTED ENTITIES</h4>
+        <div class="detected-items-feed" id="detected-feed">
+          <div class="empty-feed-hint">Waiting for video feed or image upload...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Vision Canvas HUD -->
+    <section class="vision-viewport">
+      <div class="video-container" id="video-wrapper">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="vision-canvas"></canvas>
+        <div class="viewport-hud-overlay">
+          <div class="hud-corner top-left"></div>
+          <div class="hud-corner top-right"></div>
+          <div class="hud-corner bottom-left"></div>
+          <div class="hud-corner bottom-right"></div>
+          <div class="hud-center-crosshair"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Controls & Classes Filter -->
+    <aside class="vision-sidebar-right">
+      <div class="sidebar-header">
+        <h3>CONFIDENCE & THRESHOLDS</h3>
+        <span class="sidebar-badge">TUNING</span>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row">
+          <div class="slider-header">
+            <span>CONFIDENCE THRESHOLD</span>
+            <strong id="val-conf">65%</strong>
+          </div>
+          <input type="range" id="slider-conf" min="20" max="95" value="65" class="ctrl-slider">
+        </div>
+        <div class="ctrl-row">
+          <div class="slider-header">
+            <span>IOU NMS OVERLAP</span>
+            <strong id="val-iou">45%</strong>
+          </div>
+          <input type="range" id="slider-iou" min="10" max="80" value="45" class="ctrl-slider">
+        </div>
+      </div>
+
+      <div class="classes-info-box">
+        <h4>SUPPORTED DETECTION CLASSES</h4>
+        <div class="classes-tags-grid">
+          <span class="class-tag">Person</span>
+          <span class="class-tag">Laptop</span>
+          <span class="class-tag">Cell Phone</span>
+          <span class="class-tag">Book</span>
+          <span class="class-tag">Bottle</span>
+          <span class="class-tag">Chair</span>
+          <span class="class-tag">Keyboard</span>
+          <span class="class-tag">Mouse</span>
+          <span class="class-tag">Cup</span>
+          <span class="class-tag">Car</span>
+          <span class="class-tag">+70 more</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Multimodal Analysis Drawer -->
+  <div id="ai-vision-drawer" class="ai-vision-drawer hidden">
+    <div class="drawer-header">
+      <h3>🧠 Multimodal Vision Intelligence Report</h3>
+      <button class="drawer-close" onclick="document.getElementById('ai-vision-drawer').classList.add('hidden')">✕</button>
+    </div>
+    
+    <div style="display:flex;gap:8px;padding:10px 16px;background:rgba(0,0,0,0.4);border-bottom:1px solid rgba(255,255,255,0.1);align-items:center;flex-wrap:wrap;">
+      <span style="font-size:12px;color:#94a3b8;font-weight:600;">⚡ Teleport OCR Context:</span>
+      <button id="btn-teleport-tutor" style="padding:4px 10px;font-size:11px;background:rgba(59,130,246,0.2);border:1px solid rgba(59,130,246,0.5);color:#60a5fa;border-radius:6px;cursor:pointer;">💻 Send to Coding Tutor IDE</button>
+      <button id="btn-teleport-assistant" style="padding:4px 10px;font-size:11px;background:rgba(168,85,247,0.2);border:1px solid rgba(168,85,247,0.5);color:#c084fc;border-radius:6px;cursor:pointer;">🤖 Send to AI Assistant</button>
+      <button id="btn-copy-ocr" style="padding:4px 10px;font-size:11px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#f1f5f9;border-radius:6px;cursor:pointer;">📋 Copy OCR</button>
+    </div>
+
+    <div class="drawer-body" id="ai-vision-output">
+      Analyzing visual stream with neural models...
+    </div>
+  </div>
+  
+
+  <script src="app.js?v=20260826_V600"></script>
+  <script src="omni-palette.js?v=20260826_V600"></script>
+  <script src="./universal-ecosystem-hud.js"></script>
+</body>
+</html>
