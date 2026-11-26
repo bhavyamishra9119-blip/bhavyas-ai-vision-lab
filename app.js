@@ -1,21 +1,98 @@
 /**
  * ══════════════════════════════════════════════════════════════════
  * APPLICATION: Bhavya's AI Vision Lab (app.js)
- * SUBSYSTEM: Computer Vision, Neural Object Detection & Biometric Mesh Engine
- * 
- * CORE CAPABILITIES:
- * 1. Real-Time Video/Webcam Stream Ingestion: HTML5 MediaDevices camera capture
- *    with responsive high-DPI Canvas rendering.
- * 2. Multi-Mode Vision Detection:
- *    - Object Detection & Bounding Boxes (COCO dataset classes).
- *    - Facial Mesh & Landmark Tracking.
- *    - Skeletal Pose Estimation.
- *    - Visual Text & Document OCR.
- * 3. Cybernetic HUD Overlay: Animated holographic scanlines, target crosshairs,
- *    and probability confidence metrics.
- * 4. 3D WebGL Background Grid: Three.js ambient rotating perspective plane.
+ * ARCHITECTURE: Bhavya's Multi-Agent Ecosystem Standard
+ *
+ * 📋 MASTER TABLE OF CONTENTS:
+ * 📍 [SECTION 1] - DOM ELEMENT BINDINGS & IMAGE DROPZONE STATE
+ *    👉 Image preview canvas, OCR text container, crop/bounding box controls
+ *
+ * 📍 [SECTION 2] - IMAGE PRE-PROCESSING & WEBCAM STREAM ENGINE
+ *    👉 Canvas thumbnail generator, base64 image compressor, webcam grabber
+ *
+ * 📍 [SECTION 3] - GLOBAL ECOSYSTEM KEY BRIDGE & MULTIMODAL MODELS
+ *    👉 Universal key bridge for Gemini 2.5 Flash, GPT-4o, and Claude 3.5 Sonnet
+ *
+ * 📍 [SECTION 4] - MULTIMODAL INFERENCE & OCR STREAMING PIPELINE
+ *    👉 Image-to-text extraction, object recognition, and visual Q&A engine
+ *
+ * 📍 [SECTION 5] - BOUNDING BOX VISUALIZER & EXPORT TOOLS
+ *    👉 Canvas coordinate overlay, extracted markdown formatter, and copy tools
+ *
+ * 📍 [SECTION 6] - UI EVENT LISTENERS, SHORTCUTS & DROPZONE HANDLERS
+ *    👉 Drag-and-drop listeners, Ctrl+V paste image, Ctrl+Enter analyze, Esc clear
+ *
  * ══════════════════════════════════════════════════════════════════
  */
+
+
+// ══════════════════════════════════════════════════════════════════
+// UNIVERSAL ECOSYSTEM KEY BRIDGE (Pillar 1: Single Source of Truth)
+// Resolves API keys across all 24 apps seamlessly from localStorage
+// ══════════════════════════════════════════════════════════════════
+function getGlobalApiKey(provider) {
+  if (!provider) return '';
+  const p = provider.toLowerCase().trim();
+  const direct = localStorage.getItem('bhavya_global_' + p + '_key');
+  if (direct) return direct;
+  if (p === 'gemini' || p === 'google') {
+    return localStorage.getItem('bhavya_ai_gemini_key') || localStorage.getItem('bhavya_gemini_key') || localStorage.getItem('tutor_gemini_key') || '';
+  }
+  if (p === 'groq') {
+    return localStorage.getItem('bhavya_ai_groq_key') || localStorage.getItem('bhavya_groq_key') || localStorage.getItem('tutor_groq_key') || '';
+  }
+  if (p === 'openrouter') {
+    return localStorage.getItem('bhavya_ai_openrouter_key') || localStorage.getItem('bhavya_openrouter_key') || localStorage.getItem('tutor_openrouter_key') || '';
+  }
+  if (p === 'openai') {
+    return localStorage.getItem('bhavya_ai_openai_key') || localStorage.getItem('bhavya_openai_key') || localStorage.getItem('tutor_openai_key') || '';
+  }
+  if (p === 'anthropic') {
+    return localStorage.getItem('bhavya_ai_anthropic_key') || localStorage.getItem('tutor_anthropic_key') || '';
+  }
+  return localStorage.getItem('tutor_' + p + '_key') || '';
+}
+
+
+// ══════════════════════════════════════════════════════════════════
+// UNIVERSAL PRODUCTIVITY SHORTCUTS & SESSION PRESERVATION
+// Features: Ctrl+Enter (Execute), Esc (Stop/Dismiss), Draft Auto-Save
+// ══════════════════════════════════════════════════════════════════
+(function initEcosystemProductivity() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('DOMContentLoaded', () => {
+    // 1. Auto-Draft Restore & Persistence
+    const draftKey = 'bhavya_draft_vision_lab';
+    const inputEl = document.getElementById('visionPromptInput') || document.querySelector('textarea, input[type="text"]');
+    if (inputEl) {
+      const savedDraft = localStorage.getItem(draftKey);
+      if (savedDraft && !inputEl.value) {
+        inputEl.value = savedDraft;
+      }
+      inputEl.addEventListener('input', () => {
+        localStorage.setItem(draftKey, inputEl.value);
+      });
+    }
+
+    // 2. Universal Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      // Ctrl+Enter or Cmd+Enter to execute primary action
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const btn = document.getElementById('btnAnalyzeImage') || document.querySelector('.btn-primary, button[type="submit"]');
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          btn.click();
+        }
+      }
+      // Escape to close active modals
+      if (e.key === 'Escape') {
+        const closeBtn = document.querySelector('.modal.active .close, .modal-close, [data-dismiss="modal"]');
+        if (closeBtn) closeBtn.click();
+      }
+    });
+  });
+})();
+
 
 (function() {
   // 1. Three.js Background Cyber Grid
